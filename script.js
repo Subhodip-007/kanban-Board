@@ -18,9 +18,151 @@ let draggedItem = null;
 let taskdata = {};
 
 function makeTaskDraggable(task) {
+    // 1. Desktop Drag & Drop
     task.addEventListener("dragstart", () => {
         draggedItem = task;
     });
+
+    // 2. Mobile Touch Drag & Drop (Press & hold 200ms to drag)
+    let holdTimer = null;
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+    let offsetX = 0;
+    let offsetY = 0;
+    let autoScrollInterval = null;
+
+    const board = document.querySelector(".board-lanes");
+    const tabMap = {
+        "#Todo": TodoSection,
+        "#In-process": InprogSection,
+        "#completed": completedSection
+    };
+
+    function clearHighlights() {
+        allSections.forEach(sec => {
+            sec.classList.remove("border-2", "border-dashed", "border-white", "scale-105");
+        });
+    }
+
+    function getTargetSection(x, y) {
+        const el = document.elementFromPoint(x, y);
+        if (!el) return null;
+
+        // Check if dropped onto a mobile tab pill (Todo / Active / Done)
+        const tabLink = el.closest(".mobile-tabs a");
+        if (tabLink && tabMap[tabLink.getAttribute("href")]) {
+            return tabMap[tabLink.getAttribute("href")];
+        }
+
+        // Check if dropped directly onto a lane
+        return allSections.find(sec => sec.contains(el) || sec === el) || null;
+    }
+
+    function stopAutoScroll() {
+        if (autoScrollInterval) {
+            clearInterval(autoScrollInterval);
+            autoScrollInterval = null;
+        }
+    }
+
+    task.addEventListener("touchstart", e => {
+        if (e.target.closest("button")) return; // Allow Delete button taps
+
+        const touch = e.touches[0];
+        startX = touch.clientX;
+        startY = touch.clientY;
+
+        holdTimer = setTimeout(() => {
+            isDragging = true;
+            draggedItem = task;
+
+            const rect = task.getBoundingClientRect();
+            offsetX = touch.clientX - rect.left;
+            offsetY = touch.clientY - rect.top;
+
+            task.style.position = "fixed";
+            task.style.width = `${rect.width}px`;
+            task.style.left = `${rect.left}px`;
+            task.style.top = `${rect.top}px`;
+            task.style.zIndex = "100";
+            task.style.pointerEvents = "none";
+            task.style.opacity = "0.92";
+            task.style.transform = "scale(1.03)";
+
+            if (navigator.vibrate) navigator.vibrate(25);
+        }, 200);
+    }, { passive: true });
+
+    task.addEventListener("touchmove", e => {
+        const touch = e.touches[0];
+
+        // Cancel drag if user is just scrolling/swiping normally
+        if (!isDragging) {
+            if (Math.hypot(touch.clientX - startX, touch.clientY - startY) > 10) {
+                clearTimeout(holdTimer);
+            }
+            return;
+        }
+
+        e.preventDefault(); // Prevent scrolling while dragging a card
+
+        task.style.left = `${touch.clientX - offsetX}px`;
+        task.style.top = `${touch.clientY - offsetY}px`;
+
+        // Auto-scroll lanes horizontally when dragging near left/right screen edges
+        stopAutoScroll();
+        if (board && board.scrollWidth > board.clientWidth) {
+            if (touch.clientX > window.innerWidth - 50) {
+                autoScrollInterval = setInterval(() => {
+                    board.scrollBy({ left: 18, behavior: "auto" });
+                }, 16);
+            } else if (touch.clientX < 50) {
+                autoScrollInterval = setInterval(() => {
+                    board.scrollBy({ left: -18, behavior: "auto" });
+                }, 16);
+            }
+        }
+
+        clearHighlights();
+        const target = getTargetSection(touch.clientX, touch.clientY);
+        if (target) {
+            target.classList.add("border-2", "border-dashed", "border-white", "scale-105");
+        }
+    }, { passive: false });
+
+    function endTouchDrag(e) {
+        clearTimeout(holdTimer);
+        stopAutoScroll();
+
+        if (!isDragging) return;
+        isDragging = false;
+
+        const touch = e.changedTouches[0];
+        const target = getTargetSection(touch.clientX, touch.clientY);
+
+        // Reset floating styles
+        task.style.position = "";
+        task.style.width = "";
+        task.style.left = "";
+        task.style.top = "";
+        task.style.zIndex = "";
+        task.style.pointerEvents = "";
+        task.style.opacity = "";
+        task.style.transform = "";
+
+        clearHighlights();
+
+        if (target) {
+            target.appendChild(task);
+            updateCount();
+            saveTask();
+        }
+        draggedItem = null;
+    }
+
+    task.addEventListener("touchend", endTouchDrag);
+    task.addEventListener("touchcancel", endTouchDrag);
 }
 
 function createTask(title, desc) {
