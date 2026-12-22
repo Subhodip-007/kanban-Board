@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="./manifest.json">
 
     <link
         rel="icon"
@@ -38,13 +42,20 @@
     <!-- Open Graph-Paper Desk Styles (Can also be moved directly into ./style.css) -->
     <style>
         /* =========================================================
-           1. STRICT 100dvh VIEWPORT LOCK (Zero page height overflow)
+           1. STRICT 100dvh VIEWPORT LOCK + PWA APP FEEL
            ========================================================= */
         html,
         body {
             height: 100%;
             overflow: hidden;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
             font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+        }
+
+        main {
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
         }
 
         /* =========================================================
@@ -77,11 +88,14 @@
             pointer-events: none;
         }
 
+        @media (max-width: 767px) {
+            .inputForm::before {
+                display: none;
+            }
+        }
+
         /* =========================================================
            4. AUTO-STYLING FOR DYNAMIC TASK CARDS FROM script.js
-           Applies the rounded notebook card, status border, tilt,
-           and curled paperclip loop to any card appended into
-           .tododrop, .inprogdrop, or .completedrop automatically.
            ========================================================= */
         .tododrop > *,
         .inprogdrop > *,
@@ -229,43 +243,54 @@
         }
 
         /* =========================================================
-           6. MOBILE PORTRAIT (< 768px portrait):
-              Pure-CSS horizontal swipe-snap lanes locked inside 100dvh.
-              Matches the single-column reference notebook look while
-              letting users swipe smoothly between Todo, In Progress,
-              and Completed with zero JS changes.
+           6. MOBILE PORTRAIT (< 768px):
+              Full-width horizontal swipe-snap lanes + smooth anchor jump
            ========================================================= */
-        @media (max-width: 767px) and (orientation: portrait) {
+        @media (max-width: 767px) {
             .board-lanes {
                 display: flex !important;
                 flex-direction: row !important;
                 overflow-x: auto !important;
                 overflow-y: hidden !important;
                 scroll-snap-type: x mandatory;
-                gap: 1.15rem !important;
-                padding-left: 1rem !important;
-                padding-right: 1rem !important;
+                scroll-behavior: smooth;
+                gap: 0 !important;
+                padding: 0.5rem 0 0 0 !important;
                 -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+
+            .board-lanes::-webkit-scrollbar {
+                display: none;
             }
 
             .board-lanes > #Todo,
             .board-lanes > #In-process,
             .board-lanes > #completed {
-                flex: 0 0 88% !important;
-                scroll-snap-align: center;
+                flex: 0 0 100% !important;
+                scroll-snap-align: start;
+                scroll-snap-stop: always;
                 height: 100% !important;
                 min-height: 0 !important;
-                padding: 0 !important;
+                padding: 0 1rem !important;
                 border-right: 0 !important;
+            }
+
+            .addTaskBtn {
+                bottom: calc(1.25rem + env(safe-area-inset-bottom)) !important;
+                right: 1.25rem !important;
             }
         }
 
         /* =========================================================
            7. MOBILE LANDSCAPE (Short, wide phone screens):
-              Compact top bar + 3 side-by-side independently scrollable
-              columns + landscape-safe scrollable modal.
+              Compact top bar + 3 side-by-side independently scrollable columns
            ========================================================= */
         @media (orientation: landscape) and (max-height: 540px) {
+            .mobile-tabs {
+                display: none !important;
+            }
+
             nav {
                 min-height: 46px !important;
                 padding-top: 0.45rem !important;
@@ -366,13 +391,16 @@
 
 <main class="h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-graph-paper text-[#1239a6] flex flex-col">
 
-    <!-- ADD TASK MODAL (Exact original classes, IDs & hierarchy) -->
+    <!-- ADD TASK MODAL (Bottom-sheet on mobile, centered on desktop) -->
     <section class="addTaskModule hidden h-full w-full fixed inset-0 z-50 bg-[#111317]/40 backdrop-blur-sm">
 
         <form action=""
-            class="inputForm w-[92%] max-w-[420px] bg-graph-paper rounded-[28px] border-[1.5px] border-[#1a43b8] flex flex-col items-center gap-5 p-7 sm:p-8 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-2xl">
+            class="inputForm w-full md:w-[92%] md:max-w-[420px] bg-graph-paper rounded-t-[28px] rounded-b-none md:rounded-[28px] border-t-[1.5px] md:border-[1.5px] border-[#1a43b8] flex flex-col items-center gap-4 md:gap-5 p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:p-8 fixed bottom-0 left-0 md:bottom-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 shadow-2xl">
 
-            <div class="w-full flex justify-between items-center border-b border-dashed border-[#1a43b8]/25 pb-4">
+            <!-- Mobile drag handle indicator -->
+            <div class="w-10 h-1 rounded-full bg-[#1a43b8]/20 md:hidden -mt-1 mb-1"></div>
+
+            <div class="w-full flex justify-between items-center border-b border-dashed border-[#1a43b8]/25 pb-3.5 md:pb-4">
                 <h2 class="font-display text-2xl font-extrabold tracking-tight text-[#1239a6]">New Task:</h2>
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fdeaea] text-[#e03e3e] text-[11px] font-bold tracking-wider uppercase">
                     CREATE
@@ -403,7 +431,7 @@
 
 
     <!-- NAVBAR (Clean Open Graph-Paper Editorial Header + Floating .addTaskBtn) -->
-    <nav class="shrink-0 w-full max-w-[1480px] mx-auto flex items-end justify-between px-4 sm:px-6 lg:px-10 pt-5 sm:pt-7 pb-4 border-b border-dashed border-[#1a43b8]/25">
+    <nav class="shrink-0 w-full max-w-[1480px] mx-auto flex items-end justify-between px-4 sm:px-6 lg:px-10 pt-4 sm:pt-7 pb-3 sm:pb-4 border-b border-dashed border-[#1a43b8]/25">
 
         <div class="flex flex-col">
             <span class="text-xs font-bold tracking-wide text-[#1239a6]/80 flex items-center gap-1.5 mb-0.5">
@@ -412,12 +440,12 @@
                 <span>Open Desk</span>
             </span>
 
-            <h1 class="font-display text-3xl sm:text-4xl font-black tracking-tight text-[#1239a6] leading-tight">
+            <h1 class="font-display text-2xl sm:text-4xl font-black tracking-tight text-[#1239a6] leading-tight">
                 KanBan<span class="text-[#e03e3e]">.</span>
             </h1>
         </div>
 
-        <!-- Exact original .addTaskBtn inside <nav>, styled as the iconic floating royal-blue "+" button -->
+        <!-- Exact original .addTaskBtn inside <nav> -->
         <button
             class="addTaskBtn fixed bottom-6 right-6 z-30 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#1a43b8] text-white text-3xl font-light leading-none shadow-xl shadow-[#1a43b8]/35 hover:bg-[#1239a6] hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center"
             aria-label="Add Task"
@@ -429,8 +457,27 @@
     </nav>
 
 
-    <!-- BOARD (Locked inside remaining 100dvh; swipe-snap on mobile portrait, 3-col on desktop & mobile landscape) -->
-    <section class="board-lanes flex-1 min-h-0 w-full max-w-[1480px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-0 px-4 sm:px-6 lg:px-10 pt-4 sm:pt-5 pb-0 overflow-hidden">
+    <!-- MOBILE-ONLY PURE-CSS LANE SWITCHER (Zero JS, uses anchor links) -->
+    <div class="mobile-tabs md:hidden shrink-0 px-4 pt-3 pb-1">
+        <div class="grid grid-cols-3 p-1 rounded-full bg-[#1239a6]/[0.06] border border-[#1a43b8]/15">
+            <a href="#Todo"
+                class="py-2 text-center rounded-full text-xs font-extrabold tracking-wide text-[#e03e3e] hover:bg-white/80 active:bg-white transition-all">
+                Todo
+            </a>
+            <a href="#In-process"
+                class="py-2 text-center rounded-full text-xs font-extrabold tracking-wide text-[#1a43b8] hover:bg-white/80 active:bg-white transition-all">
+                Active
+            </a>
+            <a href="#completed"
+                class="py-2 text-center rounded-full text-xs font-extrabold tracking-wide text-[#279958] hover:bg-white/80 active:bg-white transition-all">
+                Done
+            </a>
+        </div>
+    </div>
+
+
+    <!-- BOARD (Locked inside remaining 100dvh; swipe-snap on mobile, 3-col on desktop & mobile landscape) -->
+    <section class="board-lanes flex-1 min-h-0 w-full max-w-[1480px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-0 px-4 sm:px-6 lg:px-10 pt-3 sm:pt-5 pb-0 overflow-hidden">
 
         <!-- TODO -->
         <div id="Todo"
