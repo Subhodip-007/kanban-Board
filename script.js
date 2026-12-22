@@ -17,10 +17,26 @@ const allSections = [
 let draggedItem = null;
 let taskdata = {};
 
+function disableTextSelection() {
+    document.body.style.userSelect = "none";
+    document.body.style.webkitUserSelect = "none";
+    window.getSelection()?.removeAllRanges();
+}
+
+function enableTextSelection() {
+    document.body.style.userSelect = "";
+    document.body.style.webkitUserSelect = "";
+}
+
 function makeTaskDraggable(task) {
     // 1. Desktop Drag & Drop
     task.addEventListener("dragstart", () => {
         draggedItem = task;
+        disableTextSelection();
+    });
+
+    task.addEventListener("dragend", () => {
+        enableTextSelection();
     });
 
     // 2. Mobile Touch Drag & Drop (Press & hold 200ms to drag)
@@ -76,6 +92,7 @@ function makeTaskDraggable(task) {
         holdTimer = setTimeout(() => {
             isDragging = true;
             draggedItem = task;
+            disableTextSelection();
 
             const rect = task.getBoundingClientRect();
             offsetX = touch.clientX - rect.left;
@@ -134,6 +151,7 @@ function makeTaskDraggable(task) {
     function endTouchDrag(e) {
         clearTimeout(holdTimer);
         stopAutoScroll();
+        enableTextSelection();
 
         if (!isDragging) return;
         isDragging = false;
@@ -279,6 +297,7 @@ function onDragFeature(section) {
             "duration-200"
         );
 
+        enableTextSelection();
         updateCount();
         saveTask();
     });
