@@ -1,19 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kanban Board — Open Graph-Paper Desk</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link
+        rel="icon"
+        type="image/jpeg"
+        href="https://i.pinimg.com/736x/a8/3e/3d/a83e3ddaf5e1194bf9ea4c36db65dc0f.jpg"
+    >
 
     <!-- Google Fonts: Nunito (display) & Plus Jakarta Sans (body) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
         rel="stylesheet"
-    />
+    >
 
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -23,19 +27,28 @@
                         sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
                         display: ['"Nunito"', '"Plus Jakarta Sans"', 'sans-serif'],
                     },
-                    colors: {
-                        ink: '#1239a6',
-                        muted: '#6b7fa6',
-                    },
                 },
             },
         };
     </script>
 
+    <link rel="stylesheet" href="./style.css">
+    <title>KANBAN BOARD</title>
+
+    <!-- Open Graph-Paper Desk Styles (Can also be moved directly into ./style.css) -->
     <style>
         /* =========================================================
-           FULL-BLEED GRAPH-PAPER DESK SURFACE
-           Fine cobalt grid lines + subtle warm-yellow notebook glow
+           1. STRICT 100dvh VIEWPORT LOCK (Zero page height overflow)
+           ========================================================= */
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+            font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+        }
+
+        /* =========================================================
+           2. FULL-BLEED OPEN GRAPH-PAPER DESK BACKGROUND
            ========================================================= */
         .bg-graph-paper {
             background-color: #ffffff;
@@ -48,14 +61,40 @@
         }
 
         /* =========================================================
-           SIGNATURE ORGANIC TASK CARDS
+           3. MODAL TOP-LEFT CURLED PAPERCLIP ACCENT (Pure CSS)
            ========================================================= */
-        .task-card {
+        .inputForm::before {
+            content: "";
+            position: absolute;
+            top: -12px;
+            left: -12px;
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            border: 2px solid #1a43b8;
+            border-right-color: transparent;
+            transform: rotate(35deg);
+            pointer-events: none;
+        }
+
+        /* =========================================================
+           4. AUTO-STYLING FOR DYNAMIC TASK CARDS FROM script.js
+           Applies the rounded notebook card, status border, tilt,
+           and curled paperclip loop to any card appended into
+           .tododrop, .inprogdrop, or .completedrop automatically.
+           ========================================================= */
+        .tododrop > *,
+        .inprogdrop > *,
+        .completedrop > * {
             position: relative;
-            background-color: #ffffff;
-            border-radius: 26px;
-            border-width: 1.5px;
-            border-style: solid;
+            flex-shrink: 0;
+            background-color: #ffffff !important;
+            border-radius: 26px !important;
+            border-width: 1.5px !important;
+            border-style: solid !important;
+            padding: 1.25rem 1.35rem !important;
+            color: #1239a6 !important;
+            box-shadow: 0 4px 14px -6px rgba(18, 57, 166, 0.08);
             transition:
                 transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
                 box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
@@ -63,734 +102,425 @@
             cursor: grab;
         }
 
-        .task-card:active {
+        .tododrop > *:active,
+        .inprogdrop > *:active,
+        .completedrop > *:active {
             cursor: grabbing;
         }
 
-        /* Subtle hand-placed alternating tilts */
-        .task-card[data-tilt="0"] { transform: rotate(-0.8deg); }
-        .task-card[data-tilt="1"] { transform: rotate(0.7deg); }
-        .task-card[data-tilt="2"] { transform: rotate(-0.4deg); }
-        .task-card[data-tilt="3"] { transform: rotate(0.6deg); }
+        /* Status-matched card borders per lane */
+        .tododrop > * {
+            border-color: #eb8686 !important;
+        }
+        .inprogdrop > * {
+            border-color: #1a43b8 !important;
+        }
+        .completedrop > * {
+            border-color: #9bb0c9 !important;
+        }
 
-        .task-card:hover {
+        /* Pure-CSS top-left curled paperclip loop on every task card */
+        .tododrop > *::before,
+        .inprogdrop > *::before,
+        .completedrop > *::before {
+            content: "";
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            width: 26px;
+            height: 26px;
+            border-radius: 9999px;
+            border-width: 2px;
+            border-style: solid;
+            border-right-color: transparent !important;
+            transform: rotate(35deg);
+            pointer-events: none;
+        }
+
+        .tododrop > *::before { border-color: #eb8686; }
+        .inprogdrop > *::before { border-color: #1a43b8; }
+        .completedrop > *::before { border-color: #9bb0c9; }
+
+        /* Hand-placed subtle organic card tilts */
+        .tododrop > *:nth-child(4n+1),
+        .inprogdrop > *:nth-child(4n+1),
+        .completedrop > *:nth-child(4n+1) { transform: rotate(-1deg); }
+
+        .tododrop > *:nth-child(4n+2),
+        .inprogdrop > *:nth-child(4n+2),
+        .completedrop > *:nth-child(4n+2) { transform: rotate(0.7deg); }
+
+        .tododrop > *:nth-child(4n+3),
+        .inprogdrop > *:nth-child(4n+3),
+        .completedrop > *:nth-child(4n+3) { transform: rotate(-0.4deg); }
+
+        .tododrop > *:nth-child(4n),
+        .inprogdrop > *:nth-child(4n),
+        .completedrop > *:nth-child(4n) { transform: rotate(0.6deg); }
+
+        .tododrop > *:hover,
+        .inprogdrop > *:hover,
+        .completedrop > *:hover {
             transform: rotate(0deg) translateY(-3px) !important;
             box-shadow: 0 12px 24px -8px rgba(18, 57, 166, 0.14);
             z-index: 10;
         }
 
-        .task-card.dragging {
-            opacity: 0.45;
-            transform: scale(0.97) rotate(0deg) !important;
+        /* Harmonize typography inside injected cards */
+        .tododrop > * h1, .tododrop > * h2, .tododrop > * h3,
+        .inprogdrop > * h1, .inprogdrop > * h2, .inprogdrop > * h3,
+        .completedrop > * h1, .completedrop > * h2, .completedrop > * h3 {
+            font-family: "Nunito", "Plus Jakarta Sans", sans-serif;
+            font-weight: 800;
+            color: #1239a6;
+            line-height: 1.25;
         }
 
-        /* Status Color Themes for Cards */
-        .task-card[data-status="todo"] {
-            border-color: #eb8686;
-        }
-        .task-card[data-status="in-progress"] {
-            border-color: #1a43b8;
-        }
-        .task-card[data-status="completed"] {
-            border-color: #9bb0c9;
+        .tododrop > * p,
+        .inprogdrop > * p,
+        .completedrop > * p {
+            color: #6b7fa6;
         }
 
-        /* Dropzone highlight during dragover */
-        .drop-active {
-            background-color: rgba(20, 59, 224, 0.045) !important;
-            outline: 2px dashed rgba(26, 67, 184, 0.42);
-            outline-offset: -4px;
-            border-radius: 22px;
+        /* Subtle pure-CSS empty state (auto-hides once script.js adds tasks) */
+        .tododrop:empty::after,
+        .inprogdrop:empty::after,
+        .completedrop:empty::after {
+            content: "No tasks yet — drag here or tap +";
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            height: 100%;
+            min-height: 140px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: rgba(107, 127, 166, 0.65);
+            padding: 1rem;
         }
 
-        /* Clean custom thin scrollbars */
-        .notebook-scroll::-webkit-scrollbar {
+        /* =========================================================
+           5. CLEAN CUSTOM THIN SCROLLBARS
+           ========================================================= */
+        .tododrop::-webkit-scrollbar,
+        .inprogdrop::-webkit-scrollbar,
+        .completedrop::-webkit-scrollbar,
+        .board-lanes::-webkit-scrollbar {
             width: 5px;
             height: 5px;
         }
-        .notebook-scroll::-webkit-scrollbar-track {
+        .tododrop::-webkit-scrollbar-track,
+        .inprogdrop::-webkit-scrollbar-track,
+        .completedrop::-webkit-scrollbar-track,
+        .board-lanes::-webkit-scrollbar-track {
             background: transparent;
         }
-        .notebook-scroll::-webkit-scrollbar-thumb {
+        .tododrop::-webkit-scrollbar-thumb,
+        .inprogdrop::-webkit-scrollbar-thumb,
+        .completedrop::-webkit-scrollbar-thumb,
+        .board-lanes::-webkit-scrollbar-thumb {
             background: rgba(18, 57, 166, 0.16);
             border-radius: 9999px;
         }
-        .notebook-scroll::-webkit-scrollbar-thumb:hover {
+        .tododrop::-webkit-scrollbar-thumb:hover,
+        .inprogdrop::-webkit-scrollbar-thumb:hover,
+        .completedrop::-webkit-scrollbar-thumb:hover {
             background: rgba(18, 57, 166, 0.34);
         }
 
         /* =========================================================
-           MOBILE LANDSCAPE OPTIMIZATION
-           Short & wide phone screens: compact header + 3-col board
+           6. MOBILE PORTRAIT (< 768px portrait):
+              Pure-CSS horizontal swipe-snap lanes locked inside 100dvh.
+              Matches the single-column reference notebook look while
+              letting users swipe smoothly between Todo, In Progress,
+              and Completed with zero JS changes.
+           ========================================================= */
+        @media (max-width: 767px) and (orientation: portrait) {
+            .board-lanes {
+                display: flex !important;
+                flex-direction: row !important;
+                overflow-x: auto !important;
+                overflow-y: hidden !important;
+                scroll-snap-type: x mandatory;
+                gap: 1.15rem !important;
+                padding-left: 1rem !important;
+                padding-right: 1rem !important;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .board-lanes > #Todo,
+            .board-lanes > #In-process,
+            .board-lanes > #completed {
+                flex: 0 0 88% !important;
+                scroll-snap-align: center;
+                height: 100% !important;
+                min-height: 0 !important;
+                padding: 0 !important;
+                border-right: 0 !important;
+            }
+        }
+
+        /* =========================================================
+           7. MOBILE LANDSCAPE (Short, wide phone screens):
+              Compact top bar + 3 side-by-side independently scrollable
+              columns + landscape-safe scrollable modal.
            ========================================================= */
         @media (orientation: landscape) and (max-height: 540px) {
-            .desk-main {
-                height: 100dvh;
-                max-height: 100dvh;
-                overflow: hidden;
-                padding: 0.75rem 1rem 0.75rem 1rem !important;
+            nav {
+                min-height: 46px !important;
+                padding-top: 0.45rem !important;
+                padding-bottom: 0.45rem !important;
             }
 
-            .desk-header {
-                padding-bottom: 0.5rem !important;
-                margin-bottom: 0.65rem !important;
-            }
-
-            .desk-header-date {
-                font-size: 0.72rem !important;
-                margin-bottom: 0 !important;
-            }
-
-            .desk-header-title {
+            nav h1 {
                 font-size: 1.35rem !important;
-                line-height: 1.15 !important;
+                line-height: 1.1 !important;
             }
 
-            .desk-grid {
+            .board-lanes {
                 display: grid !important;
                 grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
                 gap: 0 !important;
-                min-height: 0 !important;
+                padding: 0.5rem 1rem 0.5rem 1rem !important;
                 overflow: hidden !important;
             }
 
-            .desk-col {
-                padding-top: 0 !important;
-                padding-bottom: 0 !important;
-                border-bottom: 0 !important;
-                min-height: 0 !important;
-                height: 100% !important;
-            }
-
-            .desk-col-todo {
-                padding-right: 0.75rem !important;
+            #Todo {
+                padding: 0 0.7rem 0 0 !important;
                 border-right: 1px dashed rgba(26, 67, 184, 0.25) !important;
             }
 
-            .desk-col-inprog {
-                padding-left: 0.75rem !important;
-                padding-right: 0.75rem !important;
+            #In-process {
+                padding: 0 0.7rem !important;
                 border-right: 1px dashed rgba(26, 67, 184, 0.25) !important;
             }
 
-            .desk-col-done {
-                padding-left: 0.75rem !important;
+            #completed {
+                padding: 0 0 0 0.7rem !important;
             }
 
-            .desk-col-header {
-                margin-bottom: 0.5rem !important;
+            #Todo > div:first-child,
+            #In-process > div:first-child,
+            #completed > div:first-child {
+                margin-bottom: 0.45rem !important;
+                padding-bottom: 0.35rem !important;
             }
 
-            .desk-col-title {
-                font-size: 1.05rem !important;
+            #Todo h1,
+            #In-process h1,
+            #completed h1 {
+                font-size: 1.02rem !important;
             }
 
-            .desk-col-count {
-                min-width: 1.65rem !important;
-                height: 1.65rem !important;
+            .count {
+                min-width: 1.6rem !important;
+                height: 1.6rem !important;
                 font-size: 0.72rem !important;
             }
 
-            .dropzone {
-                min-height: 0 !important;
-                gap: 0.7rem !important;
-                padding: 0.5rem 0.35rem 1.5rem 0.45rem !important;
+            .tododrop,
+            .inprogdrop,
+            .completedrop {
+                gap: 0.75rem !important;
+                padding: 0.65rem 0.65rem 4.25rem 0.65rem !important;
             }
 
-            .task-card {
-                border-radius: 20px;
-                padding: 0.75rem 0.85rem !important;
+            .tododrop > *,
+            .inprogdrop > *,
+            .completedrop > * {
+                border-radius: 20px !important;
+                padding: 0.75rem 0.9rem !important;
             }
 
-            .task-card h3 {
-                font-size: 0.92rem !important;
-                margin-bottom: 0.2rem !important;
+            .tododrop > *::before,
+            .inprogdrop > *::before,
+            .completedrop > *::before {
+                width: 20px;
+                height: 20px;
+                top: -8px;
+                left: -8px;
             }
 
-            .task-card p {
-                font-size: 0.75rem !important;
-            }
-
-            .card-loop {
-                width: 1.65rem !important;
-                height: 1.65rem !important;
-                top: -0.55rem !important;
-                left: -0.55rem !important;
-            }
-
-            .fab-btn {
+            .addTaskBtn {
                 width: 3rem !important;
                 height: 3rem !important;
                 bottom: 0.85rem !important;
                 right: 0.85rem !important;
             }
 
-            .modal-form {
-                padding: 1.1rem 1.25rem !important;
-                gap: 0.7rem !important;
+            .inputForm {
+                max-height: 90dvh !important;
+                overflow-y: auto !important;
+                padding: 1.15rem 1.35rem !important;
+                gap: 0.75rem !important;
             }
 
-            .modal-form textarea {
-                min-height: 62px !important;
+            .inputdescp {
+                min-height: 60px !important;
             }
         }
     </style>
 </head>
 
-<body class="font-sans antialiased bg-graph-paper text-[#1239a6] selection:bg-[#1a43b8]/15 selection:text-[#1239a6]">
+<body class="antialiased bg-graph-paper text-[#1239a6] selection:bg-[#1a43b8]/15 selection:text-[#1239a6]">
 
-    <!-- =================================================================
-         MAIN APPLICATION WRAPPER (Open Graph-Paper Desk)
-         ================================================================= -->
-    <main class="desk-main min-h-screen w-full flex flex-col px-5 sm:px-7 lg:px-12 py-6 sm:py-8 lg:py-10">
+<main class="h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-graph-paper text-[#1239a6] flex flex-col">
 
-        <!-- =============================================================
-             ADD TASK MODAL (Preserves .addTaskModule, .inputForm,
-             .inputTitle, .inputdescp#taskdescpinput, .formaddBtn)
-             ============================================================= -->
-        <section
-            class="addTaskModule hidden fixed inset-0 z-50 h-full w-full bg-[#111317]/45 backdrop-blur-sm flex items-center justify-center p-4"
-            aria-modal="true"
-            role="dialog"
-        >
-            <form
-                action=""
-                class="inputForm modal-form relative w-full max-w-[430px] max-h-[90dvh] overflow-y-auto notebook-scroll bg-graph-paper rounded-[28px] border-[1.5px] border-[#1a43b8] p-6 sm:p-8 shadow-2xl flex flex-col gap-5"
+    <!-- ADD TASK MODAL (Exact original classes, IDs & hierarchy) -->
+    <section class="addTaskModule hidden h-full w-full fixed inset-0 z-50 bg-[#111317]/40 backdrop-blur-sm">
+
+        <form action=""
+            class="inputForm w-[92%] max-w-[420px] bg-graph-paper rounded-[28px] border-[1.5px] border-[#1a43b8] flex flex-col items-center gap-5 p-7 sm:p-8 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-2xl">
+
+            <div class="w-full flex justify-between items-center border-b border-dashed border-[#1a43b8]/25 pb-4">
+                <h2 class="font-display text-2xl font-extrabold tracking-tight text-[#1239a6]">New Task:</h2>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fdeaea] text-[#e03e3e] text-[11px] font-bold tracking-wider uppercase">
+                    CREATE
+                </span>
+            </div>
+
+            <input
+                type="text"
+                placeholder="Enter Task Title"
+                class="inputTitle w-full bg-white/95 rounded-2xl border-[1.5px] border-[#1a43b8]/30 outline-none px-4 py-3 text-[#1239a6] font-semibold placeholder:text-[#6b7fa6]/65 focus:border-[#1a43b8] focus:ring-4 focus:ring-[#1a43b8]/10 transition-all"
             >
-                <!-- Signature Top-Left Curled Paperclip Loop -->
-                <svg
-                    class="absolute -top-3.5 -left-3.5 w-10 h-10 pointer-events-none"
-                    viewBox="0 0 40 40"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    aria-hidden="true"
-                >
-                    <path
-                        d="M14 28C8.5 26.5 5 21 6.5 14.5C8 8 14.5 4.5 21 6.5C27 8.3 29.5 15 26.5 21"
-                        stroke="#1a43b8"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                    />
-                </svg>
 
-                <!-- Modal Header -->
-                <div class="flex items-start justify-between gap-4">
-                    <div>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fdeaea] text-[#e03e3e] text-xs font-bold mb-1.5">
-                            <span class="w-2 h-2 rounded-full bg-[#e03e3e]"></span>
-                            New Backlog Card
-                        </span>
-                        <h2 class="font-display text-2xl font-extrabold tracking-tight text-[#1239a6]">
-                            Add a task:
-                        </h2>
-                    </div>
+            <textarea
+                name=""
+                id="taskdescpinput"
+                placeholder="Task Description"
+                class="inputdescp w-full min-h-[100px] max-h-40 bg-white/95 rounded-2xl border-[1.5px] border-[#1a43b8]/30 outline-none px-4 py-3 text-sm text-[#1239a6] placeholder:text-[#6b7fa6]/65 resize-y focus:border-[#1a43b8] focus:ring-4 focus:ring-[#1a43b8]/10 transition-all"
+            ></textarea>
 
-                    <button
-                        type="button"
-                        id="closeModalBtn"
-                        class="w-9 h-9 rounded-full border border-[#1a43b8]/25 text-[#1239a6] hover:bg-[#e7efff] flex items-center justify-center transition-colors text-lg font-bold shrink-0"
-                        aria-label="Close modal"
-                    >
-                        &times;
-                    </button>
-                </div>
+            <button
+                class="formaddBtn w-full rounded-full bg-[#1a43b8] text-white py-3.5 px-6 tracking-wide text-sm font-bold shadow-lg shadow-[#1a43b8]/25 hover:bg-[#1239a6] active:scale-[0.99] transition-all duration-200"
+            >
+                Add Task +
+            </button>
 
-                <!-- Task Title Input (Preserved: .inputTitle) -->
-                <div class="flex flex-col gap-1.5">
-                    <label for="taskTitleInput" class="text-xs font-bold uppercase tracking-wider text-[#6b7fa6]">
-                        Task Title
-                    </label>
-                    <input
-                        id="taskTitleInput"
-                        type="text"
-                        required
-                        placeholder="e.g., Add adaptive layouts to Figma"
-                        class="inputTitle w-full bg-white/95 rounded-2xl border-[1.5px] border-[#1a43b8]/30 px-4 py-3 text-[#1239a6] font-semibold placeholder:text-[#6b7fa6]/60 outline-none focus:border-[#1a43b8] focus:ring-4 focus:ring-[#1a43b8]/10 transition-all"
-                    />
-                </div>
+        </form>
+    </section>
 
-                <!-- Task Description Input (Preserved: .inputdescp#taskdescpinput) -->
-                <div class="flex flex-col gap-1.5">
-                    <label for="taskdescpinput" class="text-xs font-bold uppercase tracking-wider text-[#6b7fa6]">
-                        Note / Link
-                    </label>
-                    <textarea
-                        name="description"
-                        id="taskdescpinput"
-                        placeholder="e.g., sting.com · Update mobile breakpoints"
-                        class="inputdescp w-full min-h-[100px] max-h-44 bg-white/95 rounded-2xl border-[1.5px] border-[#1a43b8]/30 px-4 py-3 text-sm text-[#1239a6] placeholder:text-[#6b7fa6]/60 outline-none resize-y focus:border-[#1a43b8] focus:ring-4 focus:ring-[#1a43b8]/10 transition-all"
-                    ></textarea>
-                </div>
 
-                <!-- Submit Button (Preserved: .formaddBtn) -->
-                <button
-                    type="submit"
-                    class="formaddBtn w-full rounded-full bg-[#1a43b8] text-white py-3.5 px-6 text-sm font-bold tracking-wide shadow-lg shadow-[#1a43b8]/25 hover:bg-[#1239a6] active:scale-[0.99] transition-all"
-                >
-                    Add Task +
-                </button>
-            </form>
-        </section>
+    <!-- NAVBAR (Clean Open Graph-Paper Editorial Header + Floating .addTaskBtn) -->
+    <nav class="shrink-0 w-full max-w-[1480px] mx-auto flex items-end justify-between px-4 sm:px-6 lg:px-10 pt-5 sm:pt-7 pb-4 border-b border-dashed border-[#1a43b8]/25">
 
-        <!-- =============================================================
-             OPEN GRAPH-PAPER DESK CONTAINER
-             ============================================================= -->
-        <div class="w-full max-w-[1520px] mx-auto flex-1 flex flex-col min-h-0">
+        <div class="flex flex-col">
+            <span class="text-xs font-bold tracking-wide text-[#1239a6]/80 flex items-center gap-1.5 mb-0.5">
+                <span class="uppercase tracking-widest text-[10px] text-[#e03e3e]">Workspace</span>
+                <span class="opacity-40">&bull;</span>
+                <span>Open Desk</span>
+            </span>
 
-            <!-- CLEAN EDITORIAL TOP HEADER -->
-            <header class="desk-header pb-5 sm:pb-6 mb-6 sm:mb-7 border-b border-dashed border-[#1a43b8]/25 shrink-0">
-                <p id="liveDateText" class="desk-header-date text-sm font-bold text-[#1239a6] inline-flex items-center gap-1.5 mb-1">
-                    <span>22 December 2026</span>
-                    <span class="opacity-50">&bull;</span>
-                    <span>Tuesday</span>
-                    <svg class="w-4 h-4 text-[#1239a6]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                </p>
-                <h1 class="desk-header-title font-display text-3xl sm:text-4xl font-black tracking-tight text-[#1239a6]">
-                    Your tasks:
-                </h1>
-            </header>
-
-            <!-- =========================================================
-                 THREE-COLUMN KANBAN DESK
-                 Portrait Mobile: 1-col stack with horizontal dashed dividers
-                 Landscape Mobile / Tablet / Desktop: 3-col side-by-side
-                 Preserves #Todo, #In-process, #completed, .count,
-                 .tododrop, .inprogdrop, .completedrop
-                 ========================================================= -->
-            <section class="desk-grid flex-1 grid grid-cols-1 sm:grid-cols-3 gap-0 items-stretch min-h-0">
-
-                <!-- 1. BACKLOG / TODO COLUMN -->
-                <div
-                    id="Todo"
-                    class="desk-col desk-col-todo flex flex-col min-w-0 pb-8 mb-8 border-b border-dashed border-[#1a43b8]/25 sm:pb-0 sm:mb-0 sm:border-b-0 sm:pr-5 lg:pr-8 sm:border-r sm:border-dashed sm:border-[#1a43b8]/25"
-                >
-                    <div class="desk-col-header flex items-center justify-between gap-3 mb-5 shrink-0">
-                        <h2 class="desk-col-title font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#1239a6]">
-                            Backlog:
-                        </h2>
-                        <span class="count desk-col-count min-w-[34px] h-[34px] px-2.5 flex items-center justify-center rounded-full bg-[#fdeaea] text-[#e03e3e] border border-[#eb8686]/60 text-xs sm:text-sm font-extrabold">
-                            0
-                        </span>
-                    </div>
-
-                    <!-- Preserved dropzone: .tododrop -->
-                    <div
-                        class="tododrop dropzone flex-1 min-h-[220px] sm:min-h-[420px] flex flex-col gap-5 pt-3 pb-4 px-2.5 -mx-2.5 overflow-y-auto notebook-scroll transition-colors"
-                        data-column="todo"
-                    ></div>
-                </div>
-
-                <!-- 2. IN PROGRESS / ACTIVE COLUMN -->
-                <div
-                    id="In-process"
-                    class="desk-col desk-col-inprog flex flex-col min-w-0 pb-8 mb-8 border-b border-dashed border-[#1a43b8]/25 sm:pb-0 sm:mb-0 sm:border-b-0 sm:px-5 lg:px-8 sm:border-r sm:border-dashed sm:border-[#1a43b8]/25"
-                >
-                    <div class="desk-col-header flex items-center justify-between gap-3 mb-5 shrink-0">
-                        <h2 class="desk-col-title font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#1239a6]">
-                            In progress:
-                        </h2>
-                        <span class="count desk-col-count min-w-[34px] h-[34px] px-2.5 flex items-center justify-center rounded-full bg-[#e7efff] text-[#1a43b8] border border-[#1a43b8]/30 text-xs sm:text-sm font-extrabold">
-                            0
-                        </span>
-                    </div>
-
-                    <!-- Preserved dropzone: .inprogdrop -->
-                    <div
-                        class="inprogdrop dropzone flex-1 min-h-[220px] sm:min-h-[420px] flex flex-col gap-5 pt-3 pb-4 px-2.5 -mx-2.5 overflow-y-auto notebook-scroll transition-colors"
-                        data-column="in-progress"
-                    ></div>
-                </div>
-
-                <!-- 3. COMPLETED / FINISHED COLUMN -->
-                <div
-                    id="completed"
-                    class="desk-col desk-col-done flex flex-col min-w-0 pb-16 sm:pb-0 sm:pl-5 lg:pl-8"
-                >
-                    <div class="desk-col-header flex items-center justify-between gap-3 mb-5 shrink-0">
-                        <h2 class="desk-col-title font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#1239a6]">
-                            Completed:
-                        </h2>
-                        <span class="count desk-col-count min-w-[34px] h-[34px] px-2.5 flex items-center justify-center rounded-full bg-[#e6f6ec] text-[#279958] border border-[#9bb0c9]/70 text-xs sm:text-sm font-extrabold">
-                            0
-                        </span>
-                    </div>
-
-                    <!-- Preserved dropzone: .completedrop -->
-                    <div
-                        class="completedrop dropzone flex-1 min-h-[220px] sm:min-h-[420px] flex flex-col gap-5 pt-3 pb-4 px-2.5 -mx-2.5 overflow-y-auto notebook-scroll transition-colors"
-                        data-column="completed"
-                    ></div>
-                </div>
-
-            </section>
+            <h1 class="font-display text-3xl sm:text-4xl font-black tracking-tight text-[#1239a6] leading-tight">
+                KanBan<span class="text-[#e03e3e]">.</span>
+            </h1>
         </div>
 
-        <!-- =============================================================
-             SINGLE FLOATING ROYAL-BLUE "+" BUTTON (Preserves .addTaskBtn)
-             Only ONE .addTaskBtn in DOM so script.js binds reliably.
-             ============================================================= -->
+        <!-- Exact original .addTaskBtn inside <nav>, styled as the iconic floating royal-blue "+" button -->
         <button
-            type="button"
-            class="addTaskBtn fab-btn fixed bottom-6 right-6 z-30 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#1a43b8] text-white shadow-xl shadow-[#1a43b8]/35 hover:bg-[#1239a6] hover:scale-105 active:scale-95 transition-all flex items-center justify-center"
-            aria-label="Add new task"
-            title="Add new task"
+            class="addTaskBtn fixed bottom-6 right-6 z-30 w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[#1a43b8] text-white text-3xl font-light leading-none shadow-xl shadow-[#1a43b8]/35 hover:bg-[#1239a6] hover:scale-105 active:scale-95 transition-all duration-200 flex items-center justify-center"
+            aria-label="Add Task"
+            title="Add Task"
         >
-            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-                <path d="M12 5v14M5 12h14" stroke-linecap="round" />
-            </svg>
+            +
         </button>
 
-    </main>
+    </nav>
 
-    <!-- =================================================================
-         PREVIEW-ONLY INTERACTIVE SCRIPT
-         Replace this inline <script> with <script src="script.js"></script>
-         when connecting to your external Kanban logic.
-         ================================================================= -->
-    <script>
-        (function () {
-            'use strict';
 
-            /* ---------------------------------------------------------
-               1. LIVE HEADER DATE
-               --------------------------------------------------------- */
-            const liveDateEl = document.getElementById('liveDateText');
-            if (liveDateEl) {
-                const now = new Date();
-                const dayNum = now.getDate();
-                const monthName = now.toLocaleDateString('en-GB', { month: 'long' });
-                const yearNum = now.getFullYear();
-                const weekday = now.toLocaleDateString('en-GB', { weekday: 'long' });
-                liveDateEl.innerHTML = `
-                    <span>${dayNum} ${monthName} ${yearNum}</span>
-                    <span class="opacity-50">&bull;</span>
-                    <span>${weekday}</span>
-                    <svg class="w-4 h-4 text-[#1239a6]" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <path d="M5 7.5L10 12.5L15 7.5" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                `;
-            }
+    <!-- BOARD (Locked inside remaining 100dvh; swipe-snap on mobile portrait, 3-col on desktop & mobile landscape) -->
+    <section class="board-lanes flex-1 min-h-0 w-full max-w-[1480px] mx-auto grid grid-cols-1 md:grid-cols-3 gap-0 px-4 sm:px-6 lg:px-10 pt-4 sm:pt-5 pb-0 overflow-hidden">
 
-            /* ---------------------------------------------------------
-               2. STATUS STYLING CONFIGURATION
-               --------------------------------------------------------- */
-            const STATUS_CONFIG = {
-                todo: {
-                    stroke: '#eb8686',
-                    pillBg: '#fdeaea',
-                    pillText: '#e03e3e',
-                    dotColor: '#e03e3e',
-                    defaultBadge: 'ASAP · Backlog',
-                    nextColumn: 'in-progress',
-                },
-                'in-progress': {
-                    stroke: '#1a43b8',
-                    pillBg: '#e7efff',
-                    pillText: '#1a43b8',
-                    dotColor: '#1a43b8',
-                    defaultBadge: 'Active · Today',
-                    nextColumn: 'completed',
-                },
-                completed: {
-                    stroke: '#9bb0c9',
-                    pillBg: '#e6f6ec',
-                    pillText: '#279958',
-                    dotColor: '#279958',
-                    defaultBadge: 'Done · Finished',
-                    nextColumn: 'todo',
-                },
-            };
+        <!-- TODO -->
+        <div id="Todo"
+            class="flex flex-col min-w-0 min-h-0 h-full overflow-hidden md:pr-5 lg:pr-7 md:border-r md:border-dashed md:border-[#1a43b8]/25">
 
-            /* ---------------------------------------------------------
-               3. SAMPLE TASKS (Matching reference notebook aesthetic)
-               --------------------------------------------------------- */
-            const SAMPLE_TASKS = [
-                {
-                    column: 'todo',
-                    badge: 'ASAP · 24 Dec',
-                    title: 'Add adaptive layouts to Figma',
-                    desc: 'sting.com',
-                },
-                {
-                    column: 'todo',
-                    badge: 'Backlog · 26 Dec',
-                    title: 'Audit mobile touch targets & spacing',
-                    desc: 'design-system.io',
-                },
-                {
-                    column: 'in-progress',
-                    badge: '11 Dec',
-                    title: 'User interface development',
-                    desc: 'firsteveryone.com',
-                },
-                {
-                    column: 'in-progress',
-                    badge: '12 Dec',
-                    title: 'Drag-and-drop state sync',
-                    desc: 'bento.io',
-                },
-                {
-                    column: 'completed',
-                    badge: '20 Dec',
-                    title: 'Development of new functionality',
-                    desc: 'brainstorm.ru',
-                },
-            ];
+            <div class="shrink-0 flex justify-between items-center mb-3 pb-3 border-b border-dashed border-[#eb8686]/50 px-1">
 
-            /* ---------------------------------------------------------
-               4. DOM REFERENCES (All original hooks preserved)
-               --------------------------------------------------------- */
-            const colTodo = document.getElementById('Todo');
-            const colInProg = document.getElementById('In-process');
-            const colDone = document.getElementById('completed');
+                <div>
+                    <p class="text-[10px] font-bold text-[#e03e3e] tracking-widest uppercase mb-0.5">BACKLOG</p>
+                    <h1 class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-[#1239a6] leading-tight">
+                        Todo:
+                    </h1>
+                </div>
 
-            const todoDrop = document.querySelector('.tododrop');
-            const inProgDrop = document.querySelector('.inprogdrop');
-            const doneDrop = document.querySelector('.completedrop');
-            const dropzones = {
-                todo: todoDrop,
-                'in-progress': inProgDrop,
-                completed: doneDrop,
-            };
+                <span class="count min-w-[34px] h-[34px] px-2.5 flex items-center justify-center rounded-full bg-[#fdeaea] text-[#e03e3e] border border-[#eb8686]/60 text-xs sm:text-sm font-extrabold">
+                    1
+                </span>
 
-            const modal = document.querySelector('.addTaskModule');
-            const form = document.querySelector('.inputForm');
-            const titleInput = document.querySelector('.inputTitle');
-            const descInput = document.querySelector('.inputdescp');
-            const addTaskBtn = document.querySelector('.addTaskBtn');
-            const closeModalBtn = document.getElementById('closeModalBtn');
+            </div>
 
-            let cardCounter = 0;
-            let draggedCard = null;
+            <div class="tododrop flex-1 min-h-0 rounded-[24px] bg-white/35 border border-dashed border-[#eb8686]/45 pt-4 pb-24 px-4 flex flex-col gap-5 overflow-y-auto overflow-x-clip transition-all duration-200"></div>
 
-            /* ---------------------------------------------------------
-               5. CREATE SIGNATURE LOOPED TASK CARD
-               --------------------------------------------------------- */
-            function createTaskCard({ title, desc, column = 'todo', badge }) {
-                const cfg = STATUS_CONFIG[column] || STATUS_CONFIG.todo;
-                const tiltIndex = cardCounter % 4;
-                cardCounter += 1;
+        </div>
 
-                const card = document.createElement('article');
-                card.className = 'task-card group p-5 sm:p-6 select-none';
-                card.setAttribute('draggable', 'true');
-                card.dataset.status = column;
-                card.dataset.tilt = String(tiltIndex);
 
-                card.innerHTML = `
-                    <!-- Signature Top-Left Curled Paperclip Loop SVG -->
-                    <svg
-                        class="card-loop absolute -top-3 -left-3 w-9 h-9 pointer-events-none transition-colors duration-200"
-                        viewBox="0 0 40 40"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                        aria-hidden="true"
-                    >
-                        <path
-                            class="loop-path"
-                            d="M14 28C8.5 26.5 5 21 6.5 14.5C8 8 14.5 4.5 21 6.5C27 8.3 29.5 15 26.5 21"
-                            stroke="${cfg.stroke}"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                        />
-                    </svg>
+        <!-- IN PROGRESS -->
+        <div id="In-process"
+            class="flex flex-col min-w-0 min-h-0 h-full overflow-hidden md:px-5 lg:px-7 md:border-r md:border-dashed md:border-[#1a43b8]/25">
 
-                    <!-- Top Row: Tappable Status Pill (cycles column on tap) + Delete -->
-                    <div class="flex items-center justify-between gap-2 mb-3">
-                        <button
-                            type="button"
-                            class="status-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all duration-200 hover:brightness-95 active:scale-95"
-                            style="background-color: ${cfg.pillBg}; color: ${cfg.pillText};"
-                            title="Tap to move to next column"
-                        >
-                            <span
-                                class="status-dot w-2 h-2 rounded-full transition-colors duration-200"
-                                style="background-color: ${cfg.dotColor};"
-                            ></span>
-                            <span class="status-label">${escapeHtml(badge || cfg.defaultBadge)}</span>
-                        </button>
+            <div class="shrink-0 flex justify-between items-center mb-3 pb-3 border-b border-dashed border-[#1a43b8]/30 px-1">
 
-                        <button
-                            type="button"
-                            class="delete-card-btn opacity-40 sm:opacity-0 group-hover:opacity-100 focus:opacity-100 text-[#6b7fa6] hover:text-[#e03e3e] transition-opacity p-1 rounded-full"
-                            title="Delete task"
-                            aria-label="Delete task"
-                        >
-                            <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M6 6l8 8M14 6l-8 8" stroke-linecap="round" />
-                            </svg>
-                        </button>
-                    </div>
+                <div>
+                    <p class="text-[10px] font-bold text-[#1a43b8] tracking-widest uppercase mb-0.5">ACTIVE</p>
+                    <h1 class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-[#1239a6] leading-tight">
+                        In Progress:
+                    </h1>
+                </div>
 
-                    <!-- Task Title -->
-                    <h3 class="font-display text-[19px] font-extrabold text-[#1239a6] leading-snug tracking-tight mb-1.5 break-words">
-                        ${escapeHtml(title)}
-                    </h3>
+                <span class="count min-w-[34px] h-[34px] px-2.5 flex items-center justify-center rounded-full bg-[#e7efff] text-[#1a43b8] border border-[#1a43b8]/30 text-xs sm:text-sm font-extrabold">
+                    0
+                </span>
 
-                    <!-- Task Description / Link -->
-                    <p class="text-sm font-medium text-[#6b7fa6] break-words">
-                        ${escapeHtml(desc || 'No additional notes')}
-                    </p>
-                `;
+            </div>
 
-                // Touch-friendly quick move: tapping the status pill moves card to next column
-                card.querySelector('.status-pill').addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const currentCol = card.dataset.status || 'todo';
-                    const nextCol = STATUS_CONFIG[currentCol].nextColumn;
-                    moveCardToColumn(card, nextCol);
-                });
+            <div class="inprogdrop flex-1 min-h-0 rounded-[24px] bg-white/35 border border-dashed border-[#1a43b8]/30 pt-4 pb-24 px-4 flex flex-col gap-5 overflow-y-auto overflow-x-clip transition-all duration-200"></div>
 
-                // Delete button handler
-                card.querySelector('.delete-card-btn').addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    card.remove();
-                    updateCounts();
-                });
+        </div>
 
-                // HTML5 Drag events
-                card.addEventListener('dragstart', () => {
-                    draggedCard = card;
-                    setTimeout(() => card.classList.add('dragging'), 0);
-                });
 
-                card.addEventListener('dragend', () => {
-                    card.classList.remove('dragging');
-                    draggedCard = null;
-                    Object.values(dropzones).forEach((dz) => dz.classList.remove('drop-active'));
-                });
+        <!-- COMPLETED -->
+        <div id="completed"
+            class="flex flex-col min-w-0 min-h-0 h-full overflow-hidden md:pl-5 lg:pl-7">
 
-                return card;
-            }
+            <div class="shrink-0 flex justify-between items-center mb-3 pb-3 border-b border-dashed border-[#9bb0c9]/60 px-1">
 
-            /* Move card and restyle border, loop, and pill for target column */
-            function moveCardToColumn(card, targetCol) {
-                const targetZone = dropzones[targetCol];
-                if (!targetZone) return;
+                <div>
+                    <p class="text-[10px] font-bold text-[#279958] tracking-widest uppercase mb-0.5">FINISHED</p>
+                    <h1 class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-[#1239a6] leading-tight">
+                        Completed:
+                    </h1>
+                </div>
 
-                targetZone.appendChild(card);
-                restyleCardForColumn(card, targetCol);
-                updateCounts();
-            }
+                <span class="count min-w-[34px] h-[34px] px-2.5 flex items-center justify-center rounded-full bg-[#e6f6ec] text-[#279958] border border-[#9bb0c9]/70 text-xs sm:text-sm font-extrabold">
+                    0
+                </span>
 
-            function restyleCardForColumn(card, newColumn) {
-                const cfg = STATUS_CONFIG[newColumn] || STATUS_CONFIG.todo;
-                card.dataset.status = newColumn;
+            </div>
 
-                const loopPath = card.querySelector('.loop-path');
-                if (loopPath) loopPath.setAttribute('stroke', cfg.stroke);
+            <div class="completedrop flex-1 min-h-0 rounded-[24px] bg-white/35 border border-dashed border-[#9bb0c9]/55 pt-4 pb-24 px-4 flex flex-col gap-5 overflow-y-auto overflow-x-clip transition-all duration-200"></div>
 
-                const pill = card.querySelector('.status-pill');
-                if (pill) {
-                    pill.style.backgroundColor = cfg.pillBg;
-                    pill.style.color = cfg.pillText;
-                }
+        </div>
 
-                const dot = card.querySelector('.status-dot');
-                if (dot) dot.style.backgroundColor = cfg.dotColor;
+    </section>
 
-                const label = card.querySelector('.status-label');
-                if (label) label.textContent = cfg.defaultBadge;
-            }
+</main>
 
-            /* Update .count badges in all three columns */
-            function updateCounts() {
-                [colTodo, colInProg, colDone].forEach((col) => {
-                    const countEl = col.querySelector('.count');
-                    const dropEl = col.querySelector('.dropzone');
-                    if (countEl && dropEl) {
-                        countEl.textContent = dropEl.querySelectorAll('.task-card').length;
-                    }
-                });
-            }
 
-            /* Safe HTML escaping */
-            function escapeHtml(str) {
-                return String(str)
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#039;');
-            }
+<script src="script.js"></script>
 
-            /* ---------------------------------------------------------
-               6. DRAG & DROP HANDLERS
-               --------------------------------------------------------- */
-            Object.values(dropzones).forEach((zone) => {
-                zone.addEventListener('dragover', (e) => {
-                    e.preventDefault();
-                    zone.classList.add('drop-active');
-                });
+<script>
+    if (
+        "serviceWorker" in navigator &&
+        (window.location.protocol === "https:" || window.location.protocol === "http:")
+    ) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("./sw.js")
+                .catch((err) => console.warn("ServiceWorker registration skipped:", err));
+        });
+    }
+</script>
 
-                zone.addEventListener('dragleave', () => {
-                    zone.classList.remove('drop-active');
-                });
-
-                zone.addEventListener('drop', (e) => {
-                    e.preventDefault();
-                    zone.classList.remove('drop-active');
-                    if (!draggedCard) return;
-
-                    moveCardToColumn(draggedCard, zone.dataset.column);
-                });
-            });
-
-            /* ---------------------------------------------------------
-               7. MODAL OPEN / CLOSE / SUBMIT
-               --------------------------------------------------------- */
-            function openModal() {
-                modal.classList.remove('hidden');
-                setTimeout(() => titleInput.focus(), 50);
-            }
-
-            function closeModal() {
-                modal.classList.add('hidden');
-            }
-
-            if (addTaskBtn) addTaskBtn.addEventListener('click', openModal);
-            if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
-
-            modal.addEventListener('click', (e) => {
-                if (e.target === modal) closeModal();
-            });
-
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-                    closeModal();
-                }
-            });
-
-            form.addEventListener('submit', (e) => {
-                e.preventDefault();
-                const title = titleInput.value.trim();
-                const desc = descInput.value.trim();
-                if (!title) return;
-
-                const newCard = createTaskCard({
-                    title,
-                    desc: desc || 'Just added',
-                    column: 'todo',
-                    badge: 'ASAP · Backlog',
-                });
-
-                todoDrop.prepend(newCard);
-                updateCounts();
-                form.reset();
-                closeModal();
-            });
-
-            /* ---------------------------------------------------------
-               8. INITIALIZE WITH SAMPLE TASKS
-               --------------------------------------------------------- */
-            SAMPLE_TASKS.forEach((task) => {
-                const card = createTaskCard(task);
-                dropzones[task.column].appendChild(card);
-            });
-            updateCounts();
-        })();
-    </script>
 </body>
 </html>
