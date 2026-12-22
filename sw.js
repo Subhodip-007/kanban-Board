@@ -1,5 +1,4 @@
-
-const CACHE_NAME = "kanban-offline-v2";
+const CACHE_NAME = "kanban-offline-v3";
 
 const BASE_URL = self.registration.scope;
 
@@ -8,6 +7,15 @@ const APP_FILES = [
   `${BASE_URL}index.html`,
   `${BASE_URL}script.js`,
   `${BASE_URL}style.css`,
+  `${BASE_URL}manifest.json`,
+  `${BASE_URL}icon-192.png`,
+  `${BASE_URL}icon-512.png`,
+];
+
+const EXTERNAL_ORIGINS = [
+  "https://cdn.tailwindcss.com",
+  "https://fonts.googleapis.com",
+  "https://fonts.gstatic.com",
 ];
 
 self.addEventListener("install", (event) => {
@@ -23,8 +31,9 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key.startsWith("kanban-offline-") &&
-                           key !== CACHE_NAME)
+          .filter(
+            (key) => key.startsWith("kanban-offline-") && key !== CACHE_NAME
+          )
           .map((key) => caches.delete(key))
       )
     )
@@ -38,7 +47,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (request.method !== "GET") return;
-  if (url.origin !== self.location.origin) return;
+
+  const isSameOrigin = url.origin === self.location.origin;
+  const isAllowedExternal = EXTERNAL_ORIGINS.includes(url.origin);
+
+  if (!isSameOrigin && !isAllowedExternal) return;
 
   event.respondWith(
     (async () => {
@@ -62,12 +75,19 @@ self.addEventListener("fetch", (event) => {
         }
       }
 
-      // Use cached local assets first.
+      // Use cached local/CDN assets first; fetch and cache if missing.
       const cached = await caches.match(request);
       if (cached) return cached;
 
       try {
-        return await fetch(request);
+        const response = await fetch(request);
+
+        if (response.ok || response.type === "opaque") {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(request, response.clone());
+        }
+
+        return response;
       } catch {
         return Response.error();
       }
