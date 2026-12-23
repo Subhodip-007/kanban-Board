@@ -1,4 +1,4 @@
-const CACHE_NAME = "kanban-offline-v3";
+const CACHE_NAME = "kanban-offline-v4";
 
 const BASE_URL = self.registration.scope;
 
@@ -8,8 +8,7 @@ const APP_FILES = [
   `${BASE_URL}script.js`,
   `${BASE_URL}style.css`,
   `${BASE_URL}manifest.json`,
-  `${BASE_URL}icon-192.png`,
-  `${BASE_URL}icon-512.png`,
+  `${BASE_URL}icon.svg`,
 ];
 
 const EXTERNAL_ORIGINS = [
