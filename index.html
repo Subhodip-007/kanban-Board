@@ -284,6 +284,112 @@
                 right: 1.25rem !important;
             }
         }
+        /* =====================================
+   DARK MODE THEME
+===================================== */
+
+body.dark-mode,
+body.dark-mode main {
+    background-color: #111827 !important;
+    color: #e5e7eb !important;
+}
+
+/* Graph paper background */
+body.dark-mode .bg-graph-paper {
+    background-color: #111827 !important;
+    background-image:
+        radial-gradient(
+            circle at 92% 94%,
+            rgba(30, 41, 59, 0.5),
+            transparent 48%
+        ),
+        linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+}
+
+/* Navbar and headings */
+body.dark-mode nav h1,
+body.dark-mode nav span,
+body.dark-mode #Todo h1,
+body.dark-mode #In-process h1,
+body.dark-mode #completed h1 {
+    color: #e5e7eb !important;
+}
+
+/* Task lanes */
+body.dark-mode .tododrop,
+body.dark-mode .inprogdrop,
+body.dark-mode .completedrop {
+    background-color: rgba(30, 41, 59, 0.5) !important;
+}
+
+/* Task cards */
+body.dark-mode .tododrop > *,
+body.dark-mode .inprogdrop > *,
+body.dark-mode .completedrop > * {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+}
+
+/* Task titles */
+body.dark-mode .tododrop > * h2,
+body.dark-mode .inprogdrop > * h2,
+body.dark-mode .completedrop > * h2 {
+    color: #f1f5f9 !important;
+}
+
+/* Task descriptions */
+body.dark-mode .tododrop > * p,
+body.dark-mode .inprogdrop > * p,
+body.dark-mode .completedrop > * p {
+    color: #94a3b8 !important;
+}
+
+/* Add task modal */
+body.dark-mode .inputForm {
+    background-color: #1e293b !important;
+    border-color: #475569 !important;
+}
+
+body.dark-mode .inputForm h2 {
+    color: #f1f5f9 !important;
+}
+
+/* Input fields */
+body.dark-mode .inputTitle,
+body.dark-mode .inputdescp {
+    background-color: #0f172a !important;
+    color: #f1f5f9 !important;
+    border-color: #475569 !important;
+}
+
+body.dark-mode .inputTitle::placeholder,
+body.dark-mode .inputdescp::placeholder {
+    color: #94a3b8 !important;
+}
+
+/* Mobile tabs */
+body.dark-mode .mobile-tabs > div {
+    background-color: #1e293b !important;
+}
+
+body.dark-mode .mobile-tabs a {
+    color: #cbd5e1 !important;
+}
+
+/* Theme toggle */
+body.dark-mode .themeToggle {
+    background-color: #334155 !important;
+    color: #f8fafc !important;
+    border-color: #64748b !important;
+}
+
+/* Scrollbars */
+body.dark-mode .tododrop::-webkit-scrollbar-thumb,
+body.dark-mode .inprogdrop::-webkit-scrollbar-thumb,
+body.dark-mode .completedrop::-webkit-scrollbar-thumb {
+    background: #475569;
+}
 
         /* =========================================================
            7. MOBILE LANDSCAPE (Short, wide phone screens):
