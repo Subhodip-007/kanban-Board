@@ -7,7 +7,45 @@ const addtaskBtn = document.querySelector(".addTaskBtn");
 const TodoSection = document.querySelector(".tododrop");
 const InprogSection = document.querySelector(".inprogdrop");
 const completedSection = document.querySelector(".completedrop");
+// =====================================
+// DARK / LIGHT THEME SWITCHER
+// =====================================
 
+const themeToggle = document.querySelector(".themeToggle");
+
+// Restore saved theme
+const savedTheme = localStorage.getItem("kanbanTheme");
+
+if (savedTheme === "dark") {
+    document.body.classList.add("dark-mode");
+}
+
+// Update button text
+function updateThemeButton() {
+    if (document.body.classList.contains("dark-mode")) {
+        themeToggle.textContent = "Light";
+    } else {
+        themeToggle.textContent = "Dark";
+    }
+}
+
+updateThemeButton();
+
+// Toggle theme
+themeToggle.addEventListener("click", () => {
+
+    document.body.classList.toggle("dark-mode");
+
+    const isDark = document.body.classList.contains("dark-mode");
+
+    localStorage.setItem(
+        "kanbanTheme",
+        isDark ? "dark" : "light"
+    );
+
+    updateThemeButton();
+
+});
 const allSections = [
     TodoSection,
     InprogSection,
