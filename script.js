@@ -7,53 +7,36 @@ const addtaskBtn = document.querySelector(".addTaskBtn");
 const TodoSection = document.querySelector(".tododrop");
 const InprogSection = document.querySelector(".inprogdrop");
 const completedSection = document.querySelector(".completedrop");
+
 // =====================================
 // DARK / LIGHT THEME SWITCHER
 // =====================================
-
 const themeToggle = document.querySelector(".themeToggle");
-
-// Restore saved theme
 const savedTheme = localStorage.getItem("kanbanTheme");
 
 if (savedTheme === "dark") {
     document.body.classList.add("dark-mode");
 }
 
-// Update button text
 function updateThemeButton() {
-    if (document.body.classList.contains("dark-mode")) {
-        themeToggle.textContent = "Light";
-    } else {
-        themeToggle.textContent = "Dark";
-    }
+    if (!themeToggle) return;
+    themeToggle.textContent = document.body.classList.contains("dark-mode")
+        ? "Light"
+        : "Dark";
 }
 
 updateThemeButton();
 
-// Toggle theme
-themeToggle.addEventListener("click", () => {
-
+themeToggle?.addEventListener("click", () => {
     document.body.classList.toggle("dark-mode");
-
     const isDark = document.body.classList.contains("dark-mode");
-
-    localStorage.setItem(
-        "kanbanTheme",
-        isDark ? "dark" : "light"
-    );
-
+    localStorage.setItem("kanbanTheme", isDark ? "dark" : "light");
     updateThemeButton();
-
 });
-const allSections = [
-    TodoSection,
-    InprogSection,
-    completedSection
-];
+
+const allSections = [TodoSection, InprogSection, completedSection];
 
 let draggedItem = null;
-let taskdata = {};
 
 function disableTextSelection() {
     document.body.style.userSelect = "none";
@@ -68,12 +51,19 @@ function enableTextSelection() {
 
 function makeTaskDraggable(task) {
     // 1. Desktop Drag & Drop
-    task.addEventListener("dragstart", () => {
+    task.addEventListener("dragstart", (e) => {
         draggedItem = task;
+        task.classList.add("opacity-60");
+        if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", "");
+        }
         disableTextSelection();
     });
 
     task.addEventListener("dragend", () => {
+        task.classList.remove("opacity-60");
+        draggedItem = null;
         enableTextSelection();
     });
 
@@ -84,7 +74,8 @@ function makeTaskDraggable(task) {
     let startY = 0;
     let offsetX = 0;
     let offsetY = 0;
-    let autoScrollInterval = null;
+    let autoScrollDir = 0;
+    let autoScrollRaf = null;
 
     const board = document.querySelector(".board-lanes");
     const tabMap = {
@@ -94,8 +85,8 @@ function makeTaskDraggable(task) {
     };
 
     function clearHighlights() {
-        allSections.forEach(sec => {
-            sec.classList.remove("border-2", "border-dashed", "border-white", "scale-105");
+        allSections.forEach((sec) => {
+            sec.classList.remove("border-2", "border-dashed", "border-white", "scale-[1.02]");
         });
     }
 
@@ -103,25 +94,40 @@ function makeTaskDraggable(task) {
         const el = document.elementFromPoint(x, y);
         if (!el) return null;
 
-        // Check if dropped onto a mobile tab pill (Todo / Active / Done)
         const tabLink = el.closest(".mobile-tabs a");
         if (tabLink && tabMap[tabLink.getAttribute("href")]) {
             return tabMap[tabLink.getAttribute("href")];
         }
 
-        // Check if dropped directly onto a lane
-        return allSections.find(sec => sec.contains(el) || sec === el) || null;
+        return allSections.find((sec) => sec.contains(el) || sec === el) || null;
     }
 
-    function stopAutoScroll() {
-        if (autoScrollInterval) {
-            clearInterval(autoScrollInterval);
-            autoScrollInterval = null;
+    function stepAutoScroll() {
+        if (autoScrollDir !== 0 && board && board.scrollWidth > board.clientWidth) {
+            board.scrollBy({ left: autoScrollDir * 14, behavior: "auto" });
+            autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+        } else {
+            autoScrollRaf = null;
         }
     }
 
-    task.addEventListener("touchstart", e => {
-        if (e.target.closest("button")) return; // Allow Delete button taps
+    function setAutoScroll(dir) {
+        autoScrollDir = dir;
+        if (dir !== 0 && !autoScrollRaf) {
+            autoScrollRaf = requestAnimationFrame(stepAutoScroll);
+        }
+    }
+
+    function stopAutoScroll() {
+        autoScrollDir = 0;
+        if (autoScrollRaf) {
+            cancelAnimationFrame(autoScrollRaf);
+            autoScrollRaf = null;
+        }
+    }
+
+    task.addEventListener("touchstart", (e) => {
+        if (e.target.closest("button")) return;
 
         const touch = e.touches[0];
         startX = touch.clientX;
@@ -149,10 +155,9 @@ function makeTaskDraggable(task) {
         }, 200);
     }, { passive: true });
 
-    task.addEventListener("touchmove", e => {
+    task.addEventListener("touchmove", (e) => {
         const touch = e.touches[0];
 
-        // Cancel drag if user is just scrolling/swiping normally
         if (!isDragging) {
             if (Math.hypot(touch.clientX - startX, touch.clientY - startY) > 10) {
                 clearTimeout(holdTimer);
@@ -160,29 +165,23 @@ function makeTaskDraggable(task) {
             return;
         }
 
-        e.preventDefault(); // Prevent scrolling while dragging a card
+        e.preventDefault();
 
         task.style.left = `${touch.clientX - offsetX}px`;
         task.style.top = `${touch.clientY - offsetY}px`;
 
-        // Auto-scroll lanes horizontally when dragging near left/right screen edges
-        stopAutoScroll();
-        if (board && board.scrollWidth > board.clientWidth) {
-            if (touch.clientX > window.innerWidth - 50) {
-                autoScrollInterval = setInterval(() => {
-                    board.scrollBy({ left: 18, behavior: "auto" });
-                }, 16);
-            } else if (touch.clientX < 50) {
-                autoScrollInterval = setInterval(() => {
-                    board.scrollBy({ left: -18, behavior: "auto" });
-                }, 16);
-            }
+        if (touch.clientX > window.innerWidth - 50) {
+            setAutoScroll(1);
+        } else if (touch.clientX < 50) {
+            setAutoScroll(-1);
+        } else {
+            stopAutoScroll();
         }
 
         clearHighlights();
         const target = getTargetSection(touch.clientX, touch.clientY);
         if (target) {
-            target.classList.add("border-2", "border-dashed", "border-white", "scale-105");
+            target.classList.add("border-2", "border-dashed", "border-white", "scale-[1.02]");
         }
     }, { passive: false });
 
@@ -195,9 +194,8 @@ function makeTaskDraggable(task) {
         isDragging = false;
 
         const touch = e.changedTouches[0];
-        const target = getTargetSection(touch.clientX, touch.clientY);
+        const target = touch ? getTargetSection(touch.clientX, touch.clientY) : null;
 
-        // Reset floating styles
         task.style.position = "";
         task.style.width = "";
         task.style.left = "";
@@ -223,52 +221,58 @@ function makeTaskDraggable(task) {
 
 function createTask(title, desc) {
     const task = document.createElement("div");
-
-    task.className =
-        "task bg-blue-400 rounded-2xl p-4 flex justify-between gap-4 cursor-grab shrink-0";
-
+    task.className = "task bg-blue-400 rounded-2xl p-4 flex justify-between gap-4 cursor-grab shrink-0";
     task.draggable = true;
 
-    task.innerHTML = `
-        <div>
-            <h2 class="font-bold text-xl">${title}</h2>
-            <p class="mt-2">${desc}</p>
-        </div>
+    const textWrap = document.createElement("div");
+    const heading = document.createElement("h2");
+    heading.className = "font-bold text-xl";
+    heading.textContent = title;
 
-        <div class="flex items-end">
-            <button class="bg-red-500 px-4 py-2 rounded-xl text-white deleteBtn">
-                Delete
-            </button>
-        </div>
-    `;
+    const paragraph = document.createElement("p");
+    paragraph.className = "mt-2";
+    paragraph.textContent = desc;
 
-    makeTaskDraggable(task);
+    textWrap.append(heading, paragraph);
 
-    task.querySelector(".deleteBtn").addEventListener("click", () => {
+    const actionWrap = document.createElement("div");
+    actionWrap.className = "flex items-end";
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.className = "bg-red-500 px-4 py-2 rounded-xl text-white deleteBtn";
+    deleteBtn.type = "button";
+    deleteBtn.textContent = "Delete";
+
+    deleteBtn.addEventListener("click", () => {
         task.remove();
         updateCount();
         saveTask();
     });
 
+    actionWrap.appendChild(deleteBtn);
+    task.append(textWrap, actionWrap);
+
+    makeTaskDraggable(task);
     return task;
 }
 
 function updateCount() {
-    allSections.forEach(section => {
-        const count = section.parentElement.querySelector(".count");
-        count.textContent = section.querySelectorAll(".task").length;
+    allSections.forEach((section) => {
+        const count = section.parentElement?.querySelector(".count");
+        if (count) {
+            count.textContent = section.querySelectorAll(".task").length;
+        }
     });
 }
 
 function saveTask() {
-    taskdata = {};
+    const taskdata = {};
 
-    allSections.forEach(section => {
-        taskdata[section.classList[0]] = Array.from(
-            section.querySelectorAll(".task")
-        ).map(task => ({
-            title: task.querySelector("h2").textContent,
-            desc: task.querySelector("p").textContent
+    allSections.forEach((section) => {
+        const key = section.classList[0];
+        taskdata[key] = Array.from(section.querySelectorAll(".task")).map((task) => ({
+            title: task.querySelector("h2")?.textContent ?? "",
+            desc: task.querySelector("p")?.textContent ?? ""
         }));
     });
 
@@ -276,15 +280,22 @@ function saveTask() {
 }
 
 function loadTask() {
-    const data = JSON.parse(localStorage.getItem("taskdata"));
+    let data = null;
+    try {
+        data = JSON.parse(localStorage.getItem("taskdata"));
+    } catch {
+        return;
+    }
 
-    if (!data) return;
+    if (!data || typeof data !== "object") return;
 
     for (const sectionName in data) {
         const section = document.querySelector(`.${sectionName}`);
+        if (!section || !Array.isArray(data[sectionName])) continue;
 
-        data[sectionName].forEach(taskData => {
-            const task = createTask(taskData.title, taskData.desc);
+        data[sectionName].forEach((taskData) => {
+            if (!taskData?.title) return;
+            const task = createTask(taskData.title, taskData.desc ?? "");
             section.appendChild(task);
         });
     }
@@ -293,47 +304,41 @@ function loadTask() {
 }
 
 function onDragFeature(section) {
-    section.addEventListener("dragover", e => {
+    let dragDepth = 0;
+
+    section.addEventListener("dragover", (e) => {
         e.preventDefault();
     });
 
-    section.addEventListener("dragenter", e => {
+    section.addEventListener("dragenter", (e) => {
         e.preventDefault();
-
+        dragDepth += 1;
         section.classList.add(
             "border-2",
             "border-dashed",
             "border-white",
-            "scale-105",
+            "scale-[1.02]",
             "transition-all",
             "duration-200"
         );
     });
 
     section.addEventListener("dragleave", () => {
-        section.classList.remove(
-            "border-2",
-            "border-dashed",
-            "border-white",
-            "scale-105",
-            "transition-all",
-            "duration-200"
-        );
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) {
+            section.classList.remove("border-2", "border-dashed", "border-white", "scale-[1.02]");
+        }
     });
 
-    section.addEventListener("drop", e => {
+    section.addEventListener("drop", (e) => {
         e.preventDefault();
+        dragDepth = 0;
+        section.classList.remove("border-2", "border-dashed", "border-white", "scale-[1.02]");
 
-        section.appendChild(draggedItem);
-
-        section.classList.remove(
-            "border-2",
-            "border-dashed",
-            "border-white",
-            "scale-105",
-            "transition-all",
-            "duration-200"
-        );
+        if (draggedItem) {
+            section.appendChild(draggedItem);
+            draggedItem = null;
+        }
 
         enableTextSelection();
         updateCount();
@@ -341,12 +346,31 @@ function onDragFeature(section) {
     });
 }
 
+function closeModal() {
+    addtaskPage.classList.add("hidden");
+    addtaskPage.style.display = "";
+}
+
 function formInputFeature() {
-    addtaskBtn.addEventListener("click", () => {
+    addtaskBtn?.addEventListener("click", () => {
+        addtaskPage.classList.remove("hidden");
         addtaskPage.style.display = "block";
+        inputTitle?.focus();
     });
 
-    inputForm.addEventListener("submit", e => {
+    addtaskPage?.addEventListener("click", (e) => {
+        if (e.target === addtaskPage) {
+            closeModal();
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !addtaskPage.classList.contains("hidden")) {
+            closeModal();
+        }
+    });
+
+    inputForm?.addEventListener("submit", (e) => {
         e.preventDefault();
 
         const title = inputTitle.value.trim();
@@ -355,21 +379,17 @@ function formInputFeature() {
         if (!title || !desc) return;
 
         const task = createTask(title, desc);
-
         TodoSection.appendChild(task);
 
         updateCount();
         saveTask();
 
         inputForm.reset();
-        addtaskPage.style.display = "none";
+        closeModal();
     });
 }
 
 allSections.forEach(onDragFeature);
-
 formInputFeature();
-
 loadTask();
-
 updateCount();
